@@ -1,0 +1,572 @@
+{
+  "info": {
+    "name": "SQRide API Test Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://192.168.18.27:8000/api/accounts"
+    },
+    {
+      "key": "superAdminEmail",
+      "value": "superadmin@example.com"
+    },
+    {
+      "key": "superAdminPassword",
+      "value": "SuperAdminPass123"
+    },
+    {
+      "key": "tenantName",
+      "value": "Acme Corp"
+    },
+    {
+      "key": "tenantSlug",
+      "value": "acme-corp"
+    },
+    {
+      "key": "tenantDescription",
+      "value": "A sample tenant for Postman testing"
+    },
+    {
+      "key": "tenantAdminEmail",
+      "value": "tenantadmin@acme.com"
+    },
+    {
+      "key": "tenantAdminPassword",
+      "value": "TenantAdminPass123"
+    },
+    {
+      "key": "tenantUserUsername",
+      "value": "worker1"
+    },
+    {
+      "key": "tenantUserPassword",
+      "value": "WorkerPass123"
+    },
+    {
+      "key": "superAdminAccessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "tenantAdminAccessToken",
+      "value": ""
+    },
+    {
+      "key": "tenantId",
+      "value": ""
+    },
+    {
+      "key": "tenantAdminId",
+      "value": ""
+    },
+    {
+      "key": "tenantUserId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Super Admin Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{superAdminEmail}}\",\n  \"password\": \"{{superAdminPassword}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/login/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Super admin login success', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.environment.set('superAdminAccessToken', json.access);",
+              "pm.environment.set('refreshToken', json.refresh);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create Tenant",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{superAdminAccessToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tenant_name\": \"{{tenantName}}\",\n  \"tenant_slug\": \"{{tenantSlug}}\",\n  \"tenant_description\": \"{{tenantDescription}}\",\n  \"admin_email\": \"{{tenantAdminEmail}}\",\n  \"admin_first_name\": \"Tenant\",\n  \"admin_last_name\": \"Admin\",\n  \"admin_password\": \"{{tenantAdminPassword}}\",\n  \"admin_phone_number\": \"+1234567890\",\n  \"permission_codes\": [\n    \"can_create_users\",\n    \"can_view_reports\"\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/tenants/create/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tenants",
+            "create",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Create tenant success', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "if (json.tenant) {",
+              "    pm.environment.set('tenantId', json.tenant.id);",
+              "}",
+              "if (json.tenant_admin) {",
+              "    pm.environment.set('tenantAdminId', json.tenant_admin.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tenant Admin Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{tenantAdminEmail}}\",\n  \"password\": \"{{tenantAdminPassword}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/login/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Tenant admin login success', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.environment.set('tenantAdminAccessToken', json.access);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List Tenants",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{superAdminAccessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/tenants/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tenants",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Tenant Detail",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{superAdminAccessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/tenants/{{tenantId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tenants",
+            "{{tenantId}}",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Update Tenant",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{superAdminAccessToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"description\": \"Updated tenant description via Postman\",\n  \"is_active\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/tenants/{{tenantId}}/update/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tenants",
+            "{{tenantId}}",
+            "update",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete Tenant",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{superAdminAccessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/tenants/{{tenantId}}/delete/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tenants",
+            "{{tenantId}}",
+            "delete",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Refresh Access Token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh\": \"{{refreshToken}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/refresh/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "refresh",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Refresh token success', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.environment.set('superAdminAccessToken', json.access);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create Tenant User",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tenantAdminAccessToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{tenantUserUsername}}\",\n  \"password\": \"{{tenantUserPassword}}\",\n  \"first_name\": \"Worker\",\n  \"last_name\": \"One\",\n  \"phone\": \"+1234567891\",\n  \"role\": \"user\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users/create/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "create",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Create tenant user success', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "if (json.user && json.user.id) {",
+              "    pm.environment.set('tenantUserId', json.user.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List Tenant Users",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tenantAdminAccessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Update Tenant User",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tenantAdminAccessToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"first_name\": \"WorkerUpdated\",\n  \"phone\": \"+1234567892\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users/{{tenantUserId}}/update/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{tenantUserId}}",
+            "update",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete Tenant User",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tenantAdminAccessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users/{{tenantUserId}}/delete/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{tenantUserId}}",
+            "delete",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Worker Permissions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tenantAdminAccessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users/{{tenantUserId}}/permissions/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{tenantUserId}}",
+            "permissions",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Update Worker Permissions",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tenantAdminAccessToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"can_create_bill\": false,\n  \"can_view_reports\": true,\n  \"can_view_stock\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users/{{tenantUserId}}/permissions/update/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "{{tenantUserId}}",
+            "permissions",
+            "update",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Profile (current user)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tenantAdminAccessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/profile/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "profile",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tenantAdminAccessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/logout/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "logout",
+            ""
+          ]
+        }
+      }
+    }
+  ]
+}

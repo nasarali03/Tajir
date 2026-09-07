@@ -1,0 +1,52 @@
+services:
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: sqride_postgres
+    restart: unless-stopped
+    ports:
+      - "1122:5432"
+    environment:
+      POSTGRES_USER: nasar
+      POSTGRES_PASSWORD: nasar123
+      POSTGRES_DB: sqride
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=logical"
+      - "-c"
+      - "max_replication_slots=10"
+      - "-c"
+      - "max_wal_senders=10"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./cdc-setup/postgres-init/debezium-init.sql:/docker-entrypoint-initdb.d/debezium-init.sql
+
+  minio:
+    image: minio/minio:latest
+    container_name: minio_local
+
+    command: server /data --console-address ":9001"
+
+    ports:
+      - "9000:9000"   # S3 API
+      - "9005:9001"   # Console (changed to avoid your Kafka ports)
+
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+
+    volumes:
+      - ./data:/data
+
+    restart: "no"
+
+    mem_limit: 512m
+
+# ========================
+# Volumes
+# ========================
+volumes:
+  postgres_data:
+
+ 
