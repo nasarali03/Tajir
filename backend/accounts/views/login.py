@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 
 from ..serializers import LoginSerializer
+from ..use_cases.login_use_case import LoginUseCase
 
 
 class LoginView(APIView):
@@ -20,28 +21,7 @@ class LoginView(APIView):
         Returns access and refresh tokens on successful login.
         """
         serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
 
-        if not serializer.is_valid():
-            return Response(
-                serializer.errors,
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        user = serializer.validated_data['user']
-
-        return Response(
-            {
-                'refresh': serializer.validated_data['refresh'],
-                'access': serializer.validated_data['access'],
-                'user': {
-                    'id': user.id,
-                    'email': user.email,
-                    'username': user.username,
-                    'first_name': user.first_name,
-                    'last_name': user.last_name,
-                    'role': user.role,
-                    'tenant_id': user.tenant_id,
-                }
-            },
-            status=status.HTTP_200_OK
-        )
+        data = LoginUseCase().execute(serializer.validated_data)
+        return Response(data, status=status.HTTP_200_OK)

@@ -498,6 +498,12 @@ function EditPermissionsModal({
           Select the permissions to assign to this tenant's admin.
         </p>
         <div className="space-y-3">
+          {permissionsLoading && (
+            <p className="text-sm text-muted-foreground">Loading permissions…</p>
+          )}
+          {!permissionsLoading && availablePermissions.length === 0 && (
+            <p className="text-sm text-muted-foreground">No permissions available.</p>
+          )}
           {availablePermissions.map((perm) => (
             <label key={perm.code} className="flex items-center gap-3">
               <input

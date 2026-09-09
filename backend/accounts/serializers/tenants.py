@@ -43,8 +43,8 @@ class TenantSerializer(serializers.ModelSerializer):
     
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     user_count = serializers.SerializerMethodField()
-    permissions = TenantPermissionSerializer(many=True, read_only=True)
-    
+    permissions = serializers.SerializerMethodField()
+
     class Meta:
         model = Tenant
         fields = [
@@ -74,6 +74,11 @@ class TenantSerializer(serializers.ModelSerializer):
     def get_user_count(self, obj):
         """Get count of users in the tenant"""
         return obj.users.filter(is_active=True).count()
+
+    def get_permissions(self, obj):
+        """Only return currently-active permission grants (revoked ones are hidden)."""
+        active = obj.permissions.filter(is_active=True)
+        return TenantPermissionSerializer(active, many=True).data
 
 
 class TenantAdminUserSerializer(serializers.ModelSerializer):
