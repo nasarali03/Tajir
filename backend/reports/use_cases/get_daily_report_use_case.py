@@ -8,18 +8,18 @@ class GetDailyReportUseCase:
     """Get today's sales summary"""
 
     def execute(self, tenant):
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         bills = Bill.objects.filter(
             tenant=tenant,
             created_at__date=today
-        ).aggregate(
+        ).exclude(status='cancelled').aggregate(
             total_sales=Sum('total_amount'),
             bill_count=Count('id')
         )
 
         payments = Payment.objects.filter(
-            bill__tenant=tenant,
+            tenant=tenant,
             created_at__date=today
         ).aggregate(
             total_payments=Sum('amount'),

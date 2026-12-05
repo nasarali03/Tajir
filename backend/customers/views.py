@@ -17,6 +17,7 @@ class CustomerViewSet(viewsets.ModelViewSet):
     serializer_class = CustomerSerializer
     permission_classes = [IsAuthenticated, HasWorkerPermission]
     required_permission = 'can_manage_customers'
+    http_method_names = ['get', 'post', 'put', 'patch', 'head', 'options']  # no DELETE: cascades bills
 
     def initial(self, request, *args, **kwargs):
         if self.action in ('list', 'retrieve'):

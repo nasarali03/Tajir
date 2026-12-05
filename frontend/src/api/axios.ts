@@ -20,6 +20,10 @@ export const billingApi = axios.create({
   baseURL: apiRoot ? `${apiRoot}/api/billing` : "/api/billing",
 });
 
+export const reportsApi = axios.create({
+  baseURL: apiRoot ? `${apiRoot}/api/reports/reports` : "/api/reports/reports",
+});
+
 let refreshing: Promise<string | null> | null = null;
 
 async function tryRefresh(accountsBase: string): Promise<string | null> {
@@ -86,5 +90,6 @@ attachAuthInterceptors(api, accountsBase);
 attachAuthInterceptors(customersApi, accountsBase);
 attachAuthInterceptors(inventoryApi, accountsBase);
 attachAuthInterceptors(billingApi, accountsBase);
+attachAuthInterceptors(reportsApi, accountsBase);
 
 export default api;

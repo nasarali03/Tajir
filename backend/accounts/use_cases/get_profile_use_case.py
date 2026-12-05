@@ -1,28 +1,31 @@
+from ..models import WorkerPermission
+
+WORKER_FLAGS = [
+    'can_create_bill', 'can_view_all_bills', 'can_request_correction', 'can_view_stock',
+    'can_record_stock_in', 'can_manage_customers', 'can_view_balances', 'can_view_reports',
+]
+
+
 class GetProfileUseCase:
-    """Shapes the profile payload for the authenticated user."""
+    """Shapes the profile payload (identity, tenant, effective permissions) for the authenticated user."""
 
     def execute(self, user):
-        profile_data = {
-            "id": getattr(user, "id", None),
-            "username": getattr(user, "username", ""),
-            "email": getattr(user, "email", ""),
-            "first_name": getattr(user, "first_name", ""),
-            "last_name": getattr(user, "last_name", ""),
-            "is_active": getattr(user, "is_active", False),
-            "is_staff": getattr(user, "is_staff", False),
+        tenant = user.tenant
+        data = {
+            "id": user.id,
+            "username": user.username,
+            "email": user.email,
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "phone_number": user.phone_number,
+            "role": user.role,
+            "is_active": user.is_active,
+            "tenant": {"id": tenant.id, "name": tenant.name, "slug": tenant.slug} if tenant else None,
+            "permissions": {},
         }
-
-        for attr in ("phone", "bio", "date_of_birth", "avatar", "address", "company"):
-            if hasattr(user, attr):
-                profile_data[attr] = getattr(user, attr)
-
-        profile = getattr(user, "profile", None)
-        if profile is not None:
-            profile_data["profile"] = {
-                "id": getattr(profile, "id", None),
-                "phone": getattr(profile, "phone", None),
-                "bio": getattr(profile, "bio", None),
-                "avatar": getattr(profile, "avatar", None),
-            }
-
-        return profile_data
+        if user.role == 'user':
+            perm = WorkerPermission.objects.filter(user=user).first()
+            data["permissions"] = {f: bool(getattr(perm, f, False)) for f in WORKER_FLAGS}
+        elif user.role == 'tenant_admin':
+            data["permissions"] = {f: True for f in WORKER_FLAGS}
+        return data

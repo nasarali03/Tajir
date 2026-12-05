@@ -1,5 +1,5 @@
 from .user import User
-from .tenant import Permission, Tenant
+from .tenant import Tenant
 from .worker_permission import WorkerPermission
 from .password_reset_token import PasswordResetToken
 

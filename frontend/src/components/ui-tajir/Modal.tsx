@@ -32,6 +32,9 @@ export function Modal({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={typeof title === "string" ? title : undefined}
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "w-full bg-surface rounded-xl shadow-xl border border-border animate-in fade-in zoom-in-95",
@@ -40,7 +43,7 @@ export function Modal({
       >
         <div className="flex items-center justify-between p-5 border-b border-border">
           <h3 className="text-lg font-semibold">{title}</h3>
-          <button onClick={onClose} className="p-1 rounded-md hover:bg-muted">
+          <button onClick={onClose} aria-label="Close" className="p-1 rounded-md hover:bg-muted">
             <X className="size-5 text-muted-foreground" />
           </button>
         </div>

@@ -8,4 +8,4 @@ class ListStockMovementsUseCase:
         qs = StockMovement.objects.filter(tenant=tenant).select_related('product', 'performed_by')
         if product_id:
             qs = qs.filter(product_id=product_id)
-        return qs
+        return qs.order_by('-created_at', '-id')

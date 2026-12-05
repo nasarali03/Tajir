@@ -1,19 +1,23 @@
 from django.db.models import Count, Sum
+from django.db.models.functions import TruncDate
 
 from billing.models import Bill
+from ._period import period_start
 
 
 class GetSalesSummaryUseCase:
-    """Get sales summary by period"""
+    """Sales per local day for the period (day|week|month|year), oldest first, excluding cancelled bills."""
 
     def execute(self, tenant, period):
-        # This is a simplified version - in production you'd use proper date filtering
-        bills = Bill.objects.filter(tenant=tenant).values('created_at__date').annotate(
-            total_sales=Sum('total_amount'),
-            bill_count=Count('id')
-        ).order_by('-created_at__date')[:30]  # Last 30 days
-
+        rows = (
+            Bill.objects.filter(tenant=tenant, created_at__date__gte=period_start(period))
+            .exclude(status='cancelled')
+            .annotate(day=TruncDate('created_at'))
+            .values('day')
+            .annotate(total_sales=Sum('total_amount'), bill_count=Count('id'))
+            .order_by('day')
+        )
         return {
             'period': period,
-            'data': list(bills)
+            'data': [{'date': r['day'], 'total_sales': r['total_sales'], 'bill_count': r['bill_count']} for r in rows],
         }

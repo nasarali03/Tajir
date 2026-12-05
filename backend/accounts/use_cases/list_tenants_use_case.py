@@ -2,7 +2,7 @@ from rest_framework.exceptions import PermissionDenied
 
 from ..helpers.super_admin import is_super_admin
 from ..models.tenant import Tenant
-from ..serializers.tenants import TenantSerializer
+from ..api.serializers.tenants import TenantSerializer
 
 
 class ListTenantsUseCase:

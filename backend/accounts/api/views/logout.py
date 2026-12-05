@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from ..use_cases.logout_use_case import LogoutUseCase
+from ...use_cases.logout_use_case import LogoutUseCase
 
 
 class LogoutView(APIView):

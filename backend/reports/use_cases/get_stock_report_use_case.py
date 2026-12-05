@@ -2,27 +2,20 @@ from django.db.models import Case, CharField, F, Value, When
 
 from inventory.models import Product
 
-# NOTE: references Product fields (current_stock, min_stock_level,
-# max_stock_level, selling_price) that don't exist on the actual Product
-# model (see inventory/models.py: stock_quantity, low_stock_threshold,
-# sell_price). This was already broken before this class existed - logic
-# was moved here as-is; fixing the field names is a separate change.
-
 
 class GetStockReportUseCase:
-    """Get current stock levels + low stock alerts"""
+    """Current stock levels (cartons) with low-stock flags."""
 
     def execute(self, tenant):
         products = Product.objects.filter(tenant=tenant).values(
-            'name', 'current_stock', 'min_stock_level', 'max_stock_level', 'selling_price'
+            'id', 'name', 'stock_quantity', 'low_stock_threshold', 'sell_price', 'packs_per_carton'
         ).annotate(
-            stock_value=F('current_stock') * F('selling_price'),
+            stock_value=F('stock_quantity') * F('sell_price') * F('packs_per_carton'),
             status=Case(
-                When(current_stock__lte=F('min_stock_level'), then=Value('low_stock')),
-                When(current_stock__gte=F('max_stock_level'), then=Value('overstock')),
+                When(stock_quantity=0, then=Value('out_of_stock')),
+                When(stock_quantity__lte=F('low_stock_threshold'), then=Value('low_stock')),
                 default=Value('normal'),
-                output_field=CharField()
-            )
-        ).order_by('current_stock')
-
+                output_field=CharField(),
+            ),
+        ).order_by('stock_quantity')
         return {'products': list(products)}

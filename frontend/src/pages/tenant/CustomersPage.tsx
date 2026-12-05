@@ -17,6 +17,7 @@ import { UserPlus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ShowMore, useWindowed } from "@/components/ui-tajir/ShowMore";
 import { toast } from "sonner";
 import { formatPKR, formatDate } from "@/lib/format";
 
@@ -52,6 +53,7 @@ export function CustomersPage() {
       ),
     [data, search],
   );
+  const win = useWindowed(filtered, search);
   const totalOutstanding = (data ?? []).reduce((s, c) => s + c.outstanding, 0);
 
   const {
@@ -130,7 +132,7 @@ export function CustomersPage() {
                     </td>
                   </tr>
                 ))
-              : filtered.map((c) => (
+              : win.shown.map((c) => (
                   <tr key={c.id} className="border-t border-border hover:bg-muted/30">
                     <td className="px-4 py-3 font-medium">{c.name}</td>
                     <td className="px-4 py-3 text-muted-foreground">{c.phone}</td>
@@ -166,6 +168,7 @@ export function CustomersPage() {
             )}
           </tbody>
         </table>
+        <ShowMore remaining={win.remaining} onClick={win.more} />
       </Card>
 
       <Modal

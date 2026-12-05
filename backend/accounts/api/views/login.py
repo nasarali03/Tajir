@@ -4,7 +4,7 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 
 from ..serializers import LoginSerializer
-from ..use_cases.login_use_case import LoginUseCase
+from ...use_cases.login_use_case import LoginUseCase
 
 
 class LoginView(APIView):

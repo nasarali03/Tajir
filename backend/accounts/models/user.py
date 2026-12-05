@@ -55,6 +55,7 @@ class User(AbstractUser):
         SUPER_ADMIN = 'super_admin', 'Super Admin'
         TENANT_ADMIN = 'tenant_admin', 'Tenant Admin'
         USER = 'user', 'User'
+        DJANGO_ADMIN = 'django_admin', 'Django Admin'
 
     ROLE_CHOICES = UserRole.choices
     

@@ -1,4 +1,4 @@
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
 
 class ApproveCorrectionUseCase:
@@ -7,6 +7,9 @@ class ApproveCorrectionUseCase:
     def execute(self, bill, approved, request):
         if request.user.role != 'tenant_admin':
             raise PermissionDenied({'error': 'Only tenant admins can approve corrections'})
+
+        if bill.status != 'pending':
+            raise ValidationError({'error': 'No pending correction request on this bill'})
 
         if approved:
             bill.status = 'corrected'

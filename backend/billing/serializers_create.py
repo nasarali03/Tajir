@@ -1,8 +1,10 @@
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import F
 from rest_framework import serializers
 
+from customers.models import Customer
 from inventory.models import Product, StockMovement
 from .models import Bill, BillItem
 
@@ -43,7 +45,7 @@ class BillItemCreateSerializer(serializers.Serializer):
     quantity = serializers.IntegerField(min_value=1)
     unit_type = serializers.CharField(required=False, allow_blank=True)
     unit_price = serializers.DecimalField(
-        max_digits=10, decimal_places=2, required=False, allow_null=True
+        max_digits=10, decimal_places=2, required=False, allow_null=True, min_value=0
     )
 
 
@@ -53,11 +55,9 @@ class BillCreateSerializer(serializers.Serializer):
     notes = serializers.CharField(required=False, allow_blank=True, default='')
 
     def validate_customer(self, value):
-        from customers.models import Customer
-
         tenant = self.context['request'].user.tenant
         try:
-            return Customer.objects.get(id=value, tenant=tenant)
+            return Customer.objects.get(id=value, tenant=tenant, is_active=True)
         except Customer.DoesNotExist:
             raise serializers.ValidationError('Customer not found.')
 
@@ -82,13 +82,16 @@ class BillCreateSerializer(serializers.Serializer):
             )
 
             total_amount = Decimal('0')
-            for item_data in items_data:
+            # Lock products in id order so concurrent bills cannot deadlock or oversell.
+            for item_data in sorted(items_data, key=lambda i: i['product']):
                 product_id = item_data['product']
                 sale_qty = int(item_data['quantity'])
                 unit_type = _normalize_unit_type(item_data.get('unit_type'))
 
                 try:
-                    product = Product.objects.get(id=product_id, tenant=tenant)
+                    product = Product.objects.select_for_update().get(
+                        id=product_id, tenant=tenant, is_active=True
+                    )
                 except Product.DoesNotExist:
                     raise serializers.ValidationError(
                         {'items': f'Product {product_id} not found.'}
@@ -136,8 +139,9 @@ class BillCreateSerializer(serializers.Serializer):
                 total_amount += line_total
 
             bill.total_amount = total_amount
-            customer.outstanding_balance += total_amount
-            customer.save(update_fields=['outstanding_balance'])
+            Customer.objects.filter(pk=customer.pk).update(
+                outstanding_balance=F('outstanding_balance') + total_amount
+            )
             bill.save(update_fields=['total_amount'])
 
             return bill

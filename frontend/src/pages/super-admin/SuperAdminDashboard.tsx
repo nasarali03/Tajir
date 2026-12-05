@@ -132,7 +132,7 @@ export function SuperAdminDashboard() {
                           {getPlanDisplay(t.is_active)}
                         </Badge>
                       </TD>
-                      <TD className="text-muted-foreground">{formatDate(t.created_at)}</TD>
+                      <TD className="text-muted-foreground">{formatDate(t.created_at ?? "")}</TD>
                       <TD className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

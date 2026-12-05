@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { forwardRef, type InputHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "react";
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
   leftIcon?: ReactNode;
@@ -13,7 +13,8 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
   { leftIcon, rightIcon, error, label, hint, className, id, ...rest },
   ref,
 ) {
-  const inputId = id || rest.name;
+  const autoId = useId();
+  const inputId = id || rest.name || autoId;
   return (
     <div className="w-full">
       {label && (

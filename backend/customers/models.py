@@ -15,7 +15,6 @@ class Customer(TenantModel):
     
     phone = models.CharField(
         max_length=20,
-        unique=True,
         help_text='Customer phone number'
     )
     
@@ -51,6 +50,9 @@ class Customer(TenantModel):
         ordering = ['name']
         verbose_name = 'Customer'
         verbose_name_plural = 'Customers'
+        constraints = [
+            models.UniqueConstraint(fields=['tenant', 'phone'], name='uniq_customer_phone_per_tenant'),
+        ]
         indexes = [
             models.Index(fields=['tenant', 'name']),
             models.Index(fields=['tenant', 'phone']),

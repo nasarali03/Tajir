@@ -173,6 +173,7 @@ export function TenantsListPage() {
                           >
                             View Details
                           </DropdownMenuItem>
+                          {status !== "active" && (
                           <DropdownMenuItem
                             className="cursor-pointer"
                             onSelect={() => {
@@ -182,8 +183,9 @@ export function TenantsListPage() {
                               );
                             }}
                           >
-                            {status === "active" ? "Deactivate" : "Activate"}
+                            Activate
                           </DropdownMenuItem>
+                          )}
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             className="cursor-pointer"
@@ -191,13 +193,17 @@ export function TenantsListPage() {
                           >
                             Edit Permissions
                           </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="cursor-pointer text-danger focus:text-danger"
-                            onSelect={() => setConfirmDel(t)}
-                          >
-                            Deactivate
-                          </DropdownMenuItem>
+                          {status === "active" && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="cursor-pointer text-danger focus:text-danger"
+                                onSelect={() => setConfirmDel(t)}
+                              >
+                                Deactivate
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TD>

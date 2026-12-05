@@ -18,13 +18,14 @@ import { Pencil, Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ShowMore, useWindowed } from "@/components/ui-tajir/ShowMore";
 import { toast } from "sonner";
 import { formatPKR, formatDate } from "@/lib/format";
 
 const schema = z.object({
   name: z.string().min(1),
   category: z.string().min(1),
-  unitType: z.enum(["single", "pack", "carton"]),
+  unitType: z.enum(["pack", "carton"]), // backend rejects "single"
   unitsPerPack: z.coerce.number().int().min(1),
   piecesPerUnit: z.coerce.number().int().min(1),
   buyPrice: z.coerce.number().min(0),
@@ -38,14 +39,13 @@ type Form = z.infer<typeof schema>;
 const UNIT_OPTIONS: { value: ProductUnitType; label: string }[] = [
   { value: "carton", label: "Carton" },
   { value: "pack", label: "Pack" },
-  { value: "single", label: "Single" },
 ];
 
 function productToForm(p: Product): Form {
   return {
     name: p.name,
     category: p.category,
-    unitType: p.unitType,
+    unitType: p.unitType === "single" ? "pack" : p.unitType,
     unitsPerPack: p.unitsPerPack,
     piecesPerUnit: p.piecesPerUnit,
     buyPrice: p.buyPrice,
@@ -74,6 +74,7 @@ export function ProductsPage() {
         (!cat || p.category === cat),
     );
   }, [data, search, cat]);
+  const win = useWindowed(filtered, `${search}|${cat}`);
 
   const cats = Array.from(new Set((data ?? []).map((p) => p.category).filter(Boolean)));
 
@@ -225,7 +226,7 @@ export function ProductsPage() {
                     </td>
                   </tr>
                 ))
-              : filtered.map((p) => {
+              : win.shown.map((p) => {
                   const stockColor =
                     p.stock === 0
                       ? "text-danger"
@@ -277,6 +278,7 @@ export function ProductsPage() {
             )}
           </tbody>
         </table>
+        <ShowMore remaining={win.remaining} onClick={win.more} />
       </Card>
 
       <Modal open={formOpen} onClose={closeForm} title={editing ? "Edit Product" : "Add Product"} size="lg">

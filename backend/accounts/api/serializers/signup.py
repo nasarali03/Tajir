@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from ..models import User, Tenant
+from ...models import User, Tenant
 
 
 class SignupSerializer(serializers.Serializer):
@@ -61,7 +61,7 @@ class SignupSerializer(serializers.Serializer):
     def validate_tenant_id(self, value):
         """Check if tenant exists and is active"""
         try:
-            tenant = Tenant.api_objects.get(id=value, is_active=True)
+            tenant = Tenant.objects.get(id=value, is_active=True)
         except Tenant.DoesNotExist:
             raise serializers.ValidationError('Invalid or inactive tenant.')
         return value

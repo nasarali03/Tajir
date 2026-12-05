@@ -10,7 +10,7 @@ class GetWeeklyReportUseCase:
     """Get this week's sales vs last week"""
 
     def execute(self, tenant):
-        today = timezone.now().date()
+        today = timezone.localdate()
         week_start = today - timedelta(days=today.weekday())
         last_week_start = week_start - timedelta(days=7)
         last_week_end = week_start - timedelta(days=1)

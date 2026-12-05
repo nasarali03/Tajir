@@ -1,7 +1,6 @@
 from rest_framework import serializers
 
-from accounts.models import Tenant, User
-from accounts.serializers.tenants import TenantSerializer
+from accounts.api.serializers import TenantSerializer
 from billing.models import Bill
 from inventory.models import Product
 
@@ -73,3 +72,4 @@ class TenantAdminDashboardSerializer(serializers.Serializer):
     low_stock_products = LowStockProductSerializer(many=True)
     recent_bills = RecentBillSerializer(many=True)
     sales_feed = RecentBillSerializer(many=True)
+    worker_performance = serializers.ListField(child=serializers.DictField())

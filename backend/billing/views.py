@@ -1,4 +1,4 @@
-from rest_framework import viewsets, status
+from rest_framework import mixins, viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -15,13 +15,14 @@ from rest_framework.permissions import IsAuthenticated
 from core.permissions import HasWorkerPermission
 
 
-class BillViewSet(viewsets.ModelViewSet):
+class BillViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
     """ViewSet for Bill management."""
 
     queryset = Bill.objects.all()
     serializer_class = BillSerializer
     permission_classes = [IsAuthenticated, HasWorkerPermission]
     required_permission = 'can_create_bill'
+    # Bills are immutable (no PUT/PATCH/DELETE on the resource): changes go through correction requests.
 
     def get_queryset(self):
         return ListBillsUseCase().execute(self.request)

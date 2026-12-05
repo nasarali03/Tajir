@@ -2,7 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 
-from ..use_cases.get_profile_use_case import GetProfileUseCase
+from ...use_cases.get_profile_use_case import GetProfileUseCase
 
 
 class ProfileView(APIView):

@@ -4,13 +4,16 @@ import { Button } from "@/components/ui-tajir/Button";
 import { SearchInput } from "@/components/ui-tajir/SearchInput";
 import { Modal } from "@/components/ui-tajir/Modal";
 import { Skeleton } from "@/components/ui-tajir/Skeleton";
-import { useBills, useWorkers, type Bill } from "@/mocks/business";
+import { ShowMore, useWindowed } from "@/components/ui-tajir/ShowMore";
+import { toast } from "sonner";
+import { useApproveBillCorrection, useBills, useUsers, type Bill } from "@/api/services";
 import { useState, useMemo } from "react";
 import { formatDate, formatPKR } from "@/lib/format";
 
 export function BillsPage() {
   const { data, isLoading } = useBills();
-  const { data: workers } = useWorkers();
+  const { data: workers } = useUsers();
+  const decide = useApproveBillCorrection();
   const [search, setSearch] = useState("");
   const [worker, setWorker] = useState("");
   const [status, setStatus] = useState("");
@@ -28,6 +31,19 @@ export function BillsPage() {
       ),
     [data, search, worker, status],
   );
+  const win = useWindowed(filtered, `${search}|${worker}|${status}`);
+
+  const decideCorrection = (bill: Bill, approved: boolean) =>
+    decide.mutate(
+      { billId: bill.id, approved },
+      {
+        onSuccess: () => {
+          toast.success(approved ? "Correction approved" : "Correction rejected");
+          setOpen(null);
+        },
+        onError: () => toast.error("Could not update the correction request"),
+      },
+    );
 
   return (
     <div className="space-y-5">
@@ -40,8 +56,8 @@ export function BillsPage() {
         >
           <option value="">All workers</option>
           {(workers ?? []).map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.firstName} {w.lastName}
+            <option key={w.id} value={String(w.id)}>
+              {[w.first_name, w.last_name].filter(Boolean).join(" ") || w.username}
             </option>
           ))}
         </select>
@@ -53,6 +69,7 @@ export function BillsPage() {
           <option value="">All statuses</option>
           <option value="confirmed">Confirmed</option>
           <option value="pending">Correction Pending</option>
+          <option value="corrected">Corrected</option>
           <option value="cancelled">Cancelled</option>
         </select>
       </div>
@@ -81,7 +98,7 @@ export function BillsPage() {
                     </td>
                   </tr>
                 ))
-              : filtered.map((b) => (
+              : win.shown.map((b) => (
                   <tr
                     key={b.id}
                     className="border-t border-border hover:bg-muted/30 cursor-pointer"
@@ -97,7 +114,7 @@ export function BillsPage() {
                     <td className="px-4 py-3">
                       <Badge
                         variant={
-                          b.status === "confirmed"
+                          b.status === "confirmed" || b.status === "corrected"
                             ? "active"
                             : b.status === "pending"
                               ? "warning"
@@ -114,6 +131,7 @@ export function BillsPage() {
                 ))}
           </tbody>
         </table>
+        <ShowMore remaining={win.remaining} onClick={win.more} />
       </Card>
 
       <Modal
@@ -127,7 +145,7 @@ export function BillsPage() {
             <div className="flex items-center gap-3">
               <Badge
                 variant={
-                  open.status === "confirmed"
+                  open.status === "confirmed" || open.status === "corrected"
                     ? "active"
                     : open.status === "pending"
                       ? "warning"
@@ -178,8 +196,16 @@ export function BillsPage() {
             </table>
             {open.status === "pending" && (
               <div className="flex gap-2 justify-end">
-                <Button variant="danger">Reject</Button>
-                <Button>Approve Correction</Button>
+                <Button
+                  variant="danger"
+                  loading={decide.isPending}
+                  onClick={() => decideCorrection(open, false)}
+                >
+                  Reject
+                </Button>
+                <Button loading={decide.isPending} onClick={() => decideCorrection(open, true)}>
+                  Approve Correction
+                </Button>
               </div>
             )}
           </div>

@@ -1,8 +1,8 @@
 from rest_framework import serializers
-from ..models.tenant import Permission, Tenant, TenantPermission
-from ..models.user import User
+from ...models.tenant import Permission, Tenant, TenantPermission
+from ...models.user import User
 from django.db import transaction
-from ..helpers.user_helpers import generate_username
+from ...helpers.user_helpers import generate_username
 
 
 

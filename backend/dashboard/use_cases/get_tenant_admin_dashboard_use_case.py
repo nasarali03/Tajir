@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Count, F, Max, Q, Sum
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
@@ -29,10 +29,11 @@ class GetTenantAdminDashboardUseCase:
             'low_stock_products': data['low_stock_products'],
             'recent_bills': data['recent_bills'],
             'sales_feed': data['recent_bills'][:5],
+            'worker_performance': data['worker_performance'],
         }
 
     def _get_data(self, tenant):
-        today = timezone.now().date()
+        today = timezone.localdate()
         tenant_bills = active_bills(tenant=tenant)
 
         # ── QUERY 1: All bill stats in one aggregate ──────────────
@@ -96,6 +97,22 @@ class GetTenantAdminDashboardUseCase:
             .order_by('-created_at')[:10]
         )
 
+        # ── QUERY 8: Per-worker performance today ─────────────────
+        worker_today = {
+            r['created_by']: r for r in tenant_bills.filter(created_at__date=today)
+            .values('created_by').annotate(bills=Count('id'), revenue=Sum('total_amount'), last_sale=Max('created_at'))
+        }
+        worker_performance = [
+            {
+                'id': w.id,
+                'name': w.get_full_name() or w.username,
+                'bills': worker_today.get(w.id, {}).get('bills', 0),
+                'revenue': float(as_decimal(worker_today.get(w.id, {}).get('revenue'))),
+                'last_sale': worker_today.get(w.id, {}).get('last_sale'),
+            }
+            for w in User.objects.filter(tenant=tenant, role='user', is_active=True).order_by('id')
+        ]
+
         # ── Derived values (no extra queries) ────────────────────
         total_revenue = as_decimal(bill_stats['total_revenue'])
         today_revenue = as_decimal(bill_stats['today_revenue'])
@@ -116,4 +133,5 @@ class GetTenantAdminDashboardUseCase:
             },
             'low_stock_products': low_stock_products,
             'recent_bills': recent_bills,
+            'worker_performance': worker_performance,
         }

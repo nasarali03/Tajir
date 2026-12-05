@@ -1,21 +1,43 @@
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from rest_framework.exceptions import PermissionDenied
 
-from ..serializers.user import CreateUserSerializer
+from ..api.serializers.user import CreateUserSerializer
+from accounts.models import User
 
 
 class CreateWorkerUseCase:
-    """Tenant admin creates a new regular tenant user (worker)."""
+    """Tenant admin creates a new regular tenant user (worker). The role sent by the client is ignored."""
 
-    def execute(self, data, requesting_user):
-        if requesting_user.role != 'tenant_admin':
+    def execute(self, data, user):
+        if user.role != 'tenant_admin':
             raise PermissionDenied({"detail": "Only tenant admins can create users."})
 
         serializer = CreateUserSerializer(data=data)
         serializer.is_valid(raise_exception=True)
+        v = serializer.validated_data
 
-        if serializer.validated_data.get('role') != 'user':
-            raise ValidationError({"detail": "Role must be 'user'."})
+        with transaction.atomic():
+            worker = User.objects.create_user(
+                username=v['username'],
+                email=v['email'],
+                password=v['password'],
+                first_name=v['first_name'],
+                last_name=v['last_name'],
+                phone_number=v['phone_number'],
+                role=User.UserRole.USER,
+                tenant=user.tenant,
+            )
 
-        # Force the new worker onto the requesting tenant admin's own tenant.
-        serializer.save(tenant_id=requesting_user.tenant_id)
-        return serializer.data
+        return {
+            "message": "User created successfully.",
+            "user": {
+                "id": worker.id,
+                "username": worker.username,
+                "email": worker.email,
+                "first_name": worker.first_name,
+                "last_name": worker.last_name,
+                "phone_number": worker.phone_number,
+                "role": worker.role,
+                "is_active": worker.is_active,
+            },
+        }

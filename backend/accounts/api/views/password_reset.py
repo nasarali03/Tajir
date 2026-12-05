@@ -1,11 +1,12 @@
+from django.conf import settings
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 
 from ..serializers.password_reset import ForgotPasswordSerializer, ResetPasswordSerializer
-from ..use_cases.forgot_password_use_case import ForgotPasswordUseCase
-from ..use_cases.reset_password_use_case import ResetPasswordUseCase
+from ...use_cases.forgot_password_use_case import ForgotPasswordUseCase
+from ...use_cases.reset_password_use_case import ResetPasswordUseCase
 
 
 class ForgotPasswordView(APIView):
@@ -27,22 +28,12 @@ class ForgotPasswordView(APIView):
 
         reset_token = ForgotPasswordUseCase().execute(serializer.validated_data['email'])
 
-        if reset_token is None:
-            # Don't reveal whether the email exists.
-            return Response(
-                {'detail': 'If an account exists with this email, reset instructions will be sent.'},
-                status=status.HTTP_200_OK
-            )
-
-        return Response(
-            {
-                'detail': 'Password reset instructions have been sent to your email.',
-                'message': 'Please check your email for the password reset link.',
-                # For development, include token in response (remove in production)
-                'token': reset_token.token
-            },
-            status=status.HTTP_200_OK
-        )
+        # Same response whether or not the account exists (no user enumeration).
+        body = {'detail': 'If an account exists with this email, reset instructions will be sent.'}
+        # The token must never be returned to the caller in production: it would allow account takeover.
+        if reset_token is not None and settings.DEBUG:
+            body['token'] = reset_token.token
+        return Response(body, status=status.HTTP_200_OK)
 
 
 class ResetPasswordView(APIView):

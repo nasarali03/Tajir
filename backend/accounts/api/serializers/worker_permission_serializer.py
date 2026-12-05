@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from ..models import WorkerPermission
+from ...models import WorkerPermission
 
 
 class WorkerPermissionSerializer(serializers.ModelSerializer):

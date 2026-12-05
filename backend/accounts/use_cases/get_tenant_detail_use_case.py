@@ -2,7 +2,7 @@ from rest_framework.exceptions import PermissionDenied
 
 from ._helpers import get_tenant_or_404
 from ..helpers.super_admin import is_super_admin
-from ..serializers.tenants import TenantSerializer
+from ..api.serializers.tenants import TenantSerializer
 
 
 class GetTenantDetailUseCase:

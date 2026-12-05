@@ -24,7 +24,7 @@ class ProductViewSet(viewsets.ModelViewSet):
 
     queryset = Product.objects.all()
     required_permission = 'can_view_stock'
-    http_method_names = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options']
+    http_method_names = ['get', 'post', 'put', 'patch', 'head', 'options']  # no DELETE: cascades bill items
 
     def get_permissions(self):
         if self.action in ('create', 'update', 'partial_update', 'destroy'):

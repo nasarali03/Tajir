@@ -1,5 +1,6 @@
-import { api, customersApi, inventoryApi, billingApi } from "./axios";
+import { api, customersApi, inventoryApi, billingApi, reportsApi } from "./axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AxiosInstance } from "axios";
 import type { UserRole } from "@/lib/auth";
 
 // ---------- Types ----------
@@ -64,7 +65,8 @@ export async function signupRequest(payload: {
 
 export async function logoutRequest() {
   try {
-    await api.post("/logout/");
+    // The backend blacklists the refresh token, so it must be sent.
+    await api.post("/logout/", { refresh: localStorage.getItem("refresh_token") });
   } catch {
     /* ignore – we still clear local state */
   }
@@ -274,6 +276,13 @@ export function useTenantAdminDashboard() {
           paid_amount: string;
           created_at: string;
         }>;
+        worker_performance: Array<{
+          id: number;
+          name: string;
+          bills: number;
+          revenue: number;
+          last_sale: string | null;
+        }>;
       };
     },
     refetchInterval: 15000,
@@ -373,6 +382,7 @@ export interface ApiCustomer {
   credit_limit: string | number;
   outstanding_balance: string | number;
   available_credit: string | number;
+  days_overdue?: number;
   is_active: boolean;
   created_at: string;
   tenant: number;
@@ -386,6 +396,8 @@ export interface Customer {
   creditLimit: number;
   outstanding: number;
   availableCredit: number;
+  /** Days since the oldest unpaid bill (0 if nothing is owed). */
+  daysOverdue: number;
   active: boolean;
   createdAt: string;
 }
@@ -406,6 +418,27 @@ function parseList<T>(data: unknown): T[] {
   return [];
 }
 
+/** Fetch every page of a DRF-paginated list (server caps page_size at 100). */
+export async function fetchAllPages<T>(
+  client: AxiosInstance,
+  url: string,
+  params: Record<string, unknown> = {},
+): Promise<T[]> {
+  const first = await client.get(url, { params: { ...params, page_size: 100 } });
+  if (Array.isArray(first.data) || !first.data || typeof first.data !== "object") {
+    return parseList<T>(first.data);
+  }
+  const { count = 0, results = [] } = first.data as { count?: number; results?: T[] };
+  const pages = Math.ceil(count / 100);
+  if (pages <= 1) return results;
+  const rest = await Promise.all(
+    Array.from({ length: pages - 1 }, (_, i) =>
+      client.get(url, { params: { ...params, page_size: 100, page: i + 2 } }),
+    ),
+  );
+  return results.concat(...rest.map((r) => parseList<T>(r.data)));
+}
+
 export function mapApiCustomer(c: ApiCustomer): Customer {
   return {
     id: String(c.id),
@@ -415,6 +448,7 @@ export function mapApiCustomer(c: ApiCustomer): Customer {
     creditLimit: Number(c.credit_limit) || 0,
     outstanding: Number(c.outstanding_balance) || 0,
     availableCredit: Number(c.available_credit) || 0,
+    daysOverdue: Number(c.days_overdue) || 0,
     active: c.is_active,
     createdAt: c.created_at,
   };
@@ -426,8 +460,7 @@ export function useCustomers() {
   return useQuery({
     queryKey: CUSTOMERS_QUERY_KEY,
     queryFn: async () => {
-      const { data } = await customersApi.get<ApiCustomer[] | { results: ApiCustomer[] }>("/");
-      return parseList<ApiCustomer>(data).map(mapApiCustomer);
+      return (await fetchAllPages<ApiCustomer>(customersApi, "/")).map(mapApiCustomer);
     },
     refetchOnMount: "always",
   });
@@ -576,10 +609,7 @@ export function useProducts() {
   return useQuery({
     queryKey: PRODUCTS_QUERY_KEY,
     queryFn: async () => {
-      const { data } = await inventoryApi.get<ApiProduct[] | { results: ApiProduct[] }>(
-        "/products/",
-      );
-      return parseList<ApiProduct>(data).map(mapApiProduct);
+      return (await fetchAllPages<ApiProduct>(inventoryApi, "/products/")).map(mapApiProduct);
     },
     refetchOnMount: "always",
   });
@@ -653,11 +683,9 @@ export function useStockMovements(productId?: string | null) {
     queryKey: [...STOCK_MOVEMENTS_QUERY_KEY, productId ?? "all"],
     queryFn: async () => {
       const params = productId ? { product: productId } : {};
-      const { data } = await inventoryApi.get<ApiStockMovement[] | { results: ApiStockMovement[] }>(
-        "/stock-movements/",
-        { params },
+      return (await fetchAllPages<ApiStockMovement>(inventoryApi, "/stock-movements/", params)).map(
+        mapApiStockMovement,
       );
-      return parseList<ApiStockMovement>(data).map(mapApiStockMovement);
     },
     enabled: productId !== null,
   });
@@ -783,8 +811,7 @@ export function useBills() {
   return useQuery({
     queryKey: BILLS_QUERY_KEY,
     queryFn: async () => {
-      const { data } = await billingApi.get<ApiBill[] | { results: ApiBill[] }>("/bills/");
-      return parseList<ApiBill>(data).map(mapApiBill);
+      return (await fetchAllPages<ApiBill>(billingApi, "/bills/")).map(mapApiBill);
     },
     refetchOnMount: "always",
   });
@@ -813,6 +840,100 @@ export function useRequestBillCorrection() {
         notes,
         correction_data: {},
       });
+      return data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: BILLS_QUERY_KEY }),
+  });
+}
+
+// ---------- Reports ----------
+export type ReportPeriod = "day" | "week" | "month";
+
+export function useSalesSummary(period: ReportPeriod) {
+  return useQuery({
+    queryKey: ["reports", "sales-summary", period],
+    queryFn: async () => {
+      const { data } = await reportsApi.get<{
+        data: Array<{ date: string; total_sales: string; bill_count: number }>;
+      }>("/sales_summary/", { params: { period } });
+      return data.data.map((d) => ({
+        date: d.date,
+        revenue: Number(d.total_sales) || 0,
+        bills: d.bill_count,
+      }));
+    },
+  });
+}
+
+export function useWorkerReport(period: ReportPeriod) {
+  return useQuery({
+    queryKey: ["reports", "workers", period],
+    queryFn: async () => {
+      const { data } = await reportsApi.get<{
+        workers: Array<{
+          created_by: number;
+          created_by__username: string;
+          created_by__first_name: string;
+          total_sales: string;
+          bill_count: number;
+        }>;
+      }>("/workers/", { params: { period } });
+      return data.workers.map((w) => ({
+        id: String(w.created_by),
+        name: w.created_by__first_name || w.created_by__username,
+        revenue: Number(w.total_sales) || 0,
+        bills: w.bill_count,
+      }));
+    },
+  });
+}
+
+export function useTopProducts(period: ReportPeriod) {
+  return useQuery({
+    queryKey: ["reports", "top-products", period],
+    queryFn: async () => {
+      const { data } = await reportsApi.get<{
+        products: Array<{ product_id: number; product__name: string; units: number; revenue: string }>;
+      }>("/top-products/", { params: { period } });
+      return data.products.map((p) => ({
+        id: String(p.product_id),
+        name: p.product__name,
+        units: p.units,
+        revenue: Number(p.revenue) || 0,
+      }));
+    },
+  });
+}
+
+/** Total outstanding credit across the whole tenant (not just loaded pages). */
+export function useOutstandingTotal() {
+  return useQuery({
+    queryKey: ["reports", "dashboard"],
+    queryFn: async () => {
+      const { data } = await reportsApi.get<{ billing: { outstanding_amount: string | number } }>("/dashboard/");
+      return Number(data.billing.outstanding_amount) || 0;
+    },
+  });
+}
+
+/** Customers who owe the most, computed server-side (cheap even for thousands of customers). */
+export function useTopDebtors(limit = 20) {
+  return useQuery({
+    queryKey: [...CUSTOMERS_QUERY_KEY, "top-debtors", limit],
+    queryFn: async () => {
+      const { data } = await customersApi.get<{ results: ApiCustomer[] }>("/", {
+        params: { ordering: "-outstanding_balance", page_size: limit },
+      });
+      return data.results.map(mapApiCustomer).filter((c) => c.outstanding > 0);
+    },
+  });
+}
+
+export function useApproveBillCorrection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ billId, approved }: { billId: string; approved: boolean }) => {
+      const { data } = await billingApi.patch(`/bills/${billId}/approve-correction/`, { approved });
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: BILLS_QUERY_KEY }),

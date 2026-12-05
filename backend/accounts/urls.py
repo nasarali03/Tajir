@@ -2,21 +2,23 @@ from django.urls import path, include
 from rest_framework_simplejwt.views import TokenRefreshView
 from dashboard.views import super_admin_dashboard
 
-from accounts.views.login import LoginView
-from accounts.views.logout import LogoutView
-from accounts.views.signup import SignupView
-from accounts.views.profile import ProfileView
-from accounts.views.password_reset import ForgotPasswordView, ResetPasswordView
-from accounts.views.worker_permission_views import get_worker_permissions, update_worker_permissions
-from accounts.views.tenant_views import (
+from accounts.api.views import LoginView
+from accounts.api.views import LogoutView
+from accounts.api.views import SignupView
+from accounts.api.views import ProfileView
+from accounts.api.views import ForgotPasswordView, ResetPasswordView
+from accounts.api.views import get_worker_permissions, update_worker_permissions
+from accounts.api.views import (
     create_tenant,
     list_tenants,
     get_tenant_detail,
     update_tenant,
     deactivate_tenant,
     update_tenant_permissions,
-    list_permissions)
-from accounts.views.user_views import (
+    list_permissions,
+    update_tenant_admin_email)
+
+from accounts.api.views import (
     create_user,
     list_users,
     update_user,
@@ -40,6 +42,7 @@ urlpatterns = [
     path('tenants/', list_tenants, name='list_tenants'),
     path('tenants/<int:tenant_id>/', get_tenant_detail, name='get_tenant_detail'),
     path('tenants/<int:tenant_id>/update/', update_tenant, name='update_tenant'),
+    path('tenants/<int:tenant_id>/admin-email/update/', update_tenant_admin_email, name='update_tenant_admin_email'),
     path('tenants/<int:tenant_id>/deactivate/', deactivate_tenant, name='deactivate_tenant'),
     path('tenants/<int:tenant_id>/permissions/update/', update_tenant_permissions, name='update_tenant_permissions'),
     path('tenants/dashboard/', super_admin_dashboard, name='super_admin_dashboard_legacy'),

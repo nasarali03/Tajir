@@ -10,6 +10,7 @@ from accounts.use_cases.get_tenant_detail_use_case import GetTenantDetailUseCase
 from accounts.use_cases.update_tenant_use_case import UpdateTenantUseCase
 from accounts.use_cases.deactivate_tenant_use_case import DeactivateTenantUseCase
 from accounts.use_cases.update_tenant_permissions_use_case import UpdateTenantPermissionsUseCase
+from accounts.use_cases.update_tenant_admin_email_use_case import UpdateTenantAdminEmailUseCase
 from accounts.use_cases.list_permission_catalogue_use_case import ListPermissionCatalogueUseCase
 
 
@@ -86,3 +87,11 @@ def list_permissions(request):
     """
     data = ListPermissionCatalogueUseCase().execute()
     return Response(data, status=status.HTTP_200_OK)
+
+
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated, IsSuperAdmin])
+def update_tenant_admin_email(request, tenant_id):
+    """Super admin changes the tenant admin's login email."""
+    data = UpdateTenantAdminEmailUseCase().execute(tenant_id, request.data.get('admin_email'))
+    return Response(data)

@@ -2,6 +2,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from rest_framework.permissions import IsAuthenticated
 from core.permissions import HasWorkerPermission
 from .use_cases.get_dashboard_summary_use_case import GetDashboardSummaryUseCase
 from .use_cases.get_daily_report_use_case import GetDailyReportUseCase
@@ -12,13 +13,14 @@ from .use_cases.get_stock_report_use_case import GetStockReportUseCase
 from .use_cases.get_outstanding_report_use_case import GetOutstandingReportUseCase
 from .use_cases.get_sales_summary_use_case import GetSalesSummaryUseCase
 from .use_cases.get_inventory_report_use_case import GetInventoryReportUseCase
+from .use_cases.get_top_products_use_case import GetTopProductsUseCase
 
 
 class ReportsViewSet(viewsets.ViewSet):
     """ViewSet for various business reports"""
 
-    permission_classes = [HasWorkerPermission]
-    required_permission = 'reports'
+    permission_classes = [IsAuthenticated, HasWorkerPermission]
+    required_permission = 'can_view_reports'
 
     @action(detail=False, methods=['get'])
     def dashboard(self, request):
@@ -43,7 +45,7 @@ class ReportsViewSet(viewsets.ViewSet):
     @action(detail=False, methods=['get'], url_path='workers')
     def worker_report(self, request):
         """Get per-worker sales comparison"""
-        return Response(GetWorkerReportUseCase().execute(request.user.tenant))
+        return Response(GetWorkerReportUseCase().execute(request.user.tenant, request.query_params.get('period', 'month')))
 
     @action(detail=False, methods=['get'], url_path='stock')
     def stock_report(self, request):
@@ -60,6 +62,11 @@ class ReportsViewSet(viewsets.ViewSet):
         """Get sales summary by period"""
         period = request.query_params.get('period', 'month')  # day, week, month, year
         return Response(GetSalesSummaryUseCase().execute(request.user.tenant, period))
+
+    @action(detail=False, methods=['get'], url_path='top-products')
+    def top_products(self, request):
+        """Best-selling products by revenue for the period"""
+        return Response(GetTopProductsUseCase().execute(request.user.tenant, request.query_params.get('period', 'month')))
 
     @action(detail=False, methods=['get'])
     def inventory_report(self, request):

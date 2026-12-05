@@ -1,5 +1,5 @@
 from ._helpers import get_tenant_or_404
-from ..serializers.tenants import TenantSerializer
+from ..api.serializers.tenants import TenantSerializer
 
 
 class UpdateTenantUseCase:

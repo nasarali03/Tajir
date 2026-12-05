@@ -2,7 +2,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 
 from ._helpers import get_tenant_scoped_user_or_404
 from ..models import WorkerPermission
-from ..serializers import WorkerPermissionUpdateSerializer
+from ..api.serializers import WorkerPermissionUpdateSerializer
 
 
 class UpdateWorkerPermissionsUseCase:

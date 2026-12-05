@@ -1,5 +1,5 @@
 from ..models.tenant import Permission
-from ..serializers.tenants import PermissionSerializer
+from ..api.serializers.tenants import PermissionSerializer
 
 
 class ListPermissionCatalogueUseCase:

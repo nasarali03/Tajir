@@ -38,3 +38,7 @@ class TenantMiddleware(MiddlewareMixin):
         else:
             # Unauthenticated users have no tenant
             _local.tenant = None
+
+    def process_response(self, request, response):
+        _local.tenant = None  # worker threads are reused; don't leak scope into the next request
+        return response

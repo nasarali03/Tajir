@@ -2,7 +2,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from ._helpers import get_tenant_scoped_user_or_404
 from ..models import WorkerPermission
-from ..serializers import WorkerPermissionSerializer
+from ..api.serializers import WorkerPermissionSerializer
 
 
 class GetWorkerPermissionsUseCase:

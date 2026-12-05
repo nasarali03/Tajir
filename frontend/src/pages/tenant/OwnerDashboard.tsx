@@ -15,8 +15,8 @@ import {
   PackagePlus,
   Package,
 } from "lucide-react";
-import { useSalesFeed, useWorkers, useProducts } from "@/mocks/business";
-import { useTenantAdminDashboard, useCustomers } from "@/api/services";
+import { auth } from "@/lib/auth";
+import { useTenantAdminDashboard, useTopDebtors } from "@/api/services";
 import { Link } from "react-router-dom";
 
 function greeting() {
@@ -28,10 +28,8 @@ function greeting() {
 
 export function OwnerDashboard() {
   const { data: dashboard, isLoading: statsLoading } = useTenantAdminDashboard();
-  const feed = useSalesFeed();
-  const workers = useWorkers();
-  const customers = useCustomers();
-  const products = useProducts();
+  const debtors = useTopDebtors(3);
+  const firstName = auth.profile?.firstName;
 
   const today = new Date().toLocaleDateString("en-GB", {
     weekday: "long",
@@ -40,18 +38,25 @@ export function OwnerDashboard() {
     year: "numeric",
   });
 
-  const lowStock = (products.data ?? []).filter((p) => p.stock <= p.lowThreshold);
-  const overdue = (customers.data ?? []).filter((c) => c.outstanding > 0).slice(0, 3);
-  const totalOutstanding = (customers.data ?? []).reduce((s, c) => s + c.outstanding, 0);
-
-  const workerTotalToday = (workers.data ?? []).reduce((s, w) => s + w.todayRevenue, 0) || 1;
+  const lowStock = dashboard?.low_stock_products ?? [];
+  const overdue = debtors.data ?? [];
+  const totalOutstanding = dashboard?.stats.outstanding_amount ?? 0;
+  const feed = (dashboard?.sales_feed ?? []).map((b) => ({
+    id: b.id,
+    workerName: b.created_by_name,
+    customerName: b.customer_name,
+    amount: Number(b.total_amount) || 0,
+    minutesAgo: Math.max(0, Math.round((Date.now() - new Date(b.created_at).getTime()) / 60000)),
+  }));
+  const workers = dashboard?.worker_performance ?? [];
+  const workerTotalToday = workers.reduce((s, w) => s + w.revenue, 0) || 1;
 
   return (
     <div className="space-y-6">
       {/* Welcome banner */}
       <div className="bg-gradient-to-r from-brand to-brand-hover text-white rounded-xl p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-sm">
         <div>
-          <h1 className="text-2xl font-bold">{greeting()}, Ahmed</h1>
+          <h1 className="text-2xl font-bold">{greeting()}{firstName ? `, ${firstName}` : ""}</h1>
           <p className="text-sm text-white/80 mt-1">Here's what's happening in your shop today.</p>
         </div>
         <div className="text-sm text-white/90 md:text-right">{today}</div>
@@ -106,7 +111,10 @@ export function OwnerDashboard() {
               <span className="text-xs text-muted-foreground">Auto-refreshes every 15s</span>
             </div>
             <div className="-mx-2">
-              {(feed.data ?? []).map((f) => (
+              {feed.length === 0 && (
+                <p className="px-2 py-6 text-center text-sm text-muted-foreground">No sales yet.</p>
+              )}
+              {feed.map((f) => (
                 <div
                   key={f.id}
                   className="flex items-center gap-3 px-2 py-3 border-b border-border last:border-0 hover:bg-brand-soft/40 rounded-md transition-colors"
@@ -147,31 +155,31 @@ export function OwnerDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {(workers.data ?? [])
-                  .filter((w) => w.active)
-                  .map((w) => (
-                    <tr key={w.id} className="border-t border-border">
-                      <td className="py-3">
-                        <div className="flex items-center gap-2">
-                          <Avatar name={`${w.firstName} ${w.lastName}`} size={28} />
-                          <span className="font-medium">
-                            {w.firstName} {w.lastName}
-                          </span>
-                        </div>
-                      </td>
-                      <td>{w.todayBills}</td>
-                      <td>
-                        <div className="font-bold text-brand">{formatPKR(w.todayRevenue)}</div>
-                        <div className="h-1.5 mt-1 bg-muted rounded-full overflow-hidden w-32">
-                          <div
-                            className="h-full bg-brand rounded-full"
-                            style={{ width: `${(w.todayRevenue / workerTotalToday) * 100}%` }}
-                          />
-                        </div>
-                      </td>
-                      <td className="text-muted-foreground">just now</td>
-                    </tr>
-                  ))}
+                {workers.map((w) => (
+                  <tr key={w.id} className="border-t border-border">
+                    <td className="py-3">
+                      <div className="flex items-center gap-2">
+                        <Avatar name={w.name} size={28} />
+                        <span className="font-medium">{w.name}</span>
+                      </div>
+                    </td>
+                    <td>{w.bills}</td>
+                    <td>
+                      <div className="font-bold text-brand">{formatPKR(w.revenue)}</div>
+                      <div className="h-1.5 mt-1 bg-muted rounded-full overflow-hidden w-32">
+                        <div
+                          className="h-full bg-brand rounded-full"
+                          style={{ width: `${(w.revenue / workerTotalToday) * 100}%` }}
+                        />
+                      </div>
+                    </td>
+                    <td className="text-muted-foreground">
+                      {w.last_sale
+                        ? new Date(w.last_sale).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </Card>
@@ -199,7 +207,7 @@ export function OwnerDashboard() {
                     <div className="min-w-0">
                       <div className="font-medium truncate">{p.name}</div>
                       <div className="text-xs text-warning-foreground">
-                        Only {p.stock} {p.unitLabel.toLowerCase()}s left
+                        Only {p.stock_quantity} cartons left
                       </div>
                     </div>
                     <Button

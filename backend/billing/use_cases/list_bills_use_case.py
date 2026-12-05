@@ -8,6 +8,7 @@ class ListBillsUseCase:
         qs = Bill.objects.filter(tenant=request.user.tenant).prefetch_related(
             'items__product', 'payments', 'customer', 'created_by'
         )
+        qs = qs.order_by('-created_at', '-id')
         user = request.user
         if user.role in ('tenant_admin',) or user.is_superuser:
             return qs
