@@ -146,7 +146,10 @@ export function useCreateTenant() {
       const { data } = await api.post("/tenants/create/", payload);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tenants"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tenants"] });
+      qc.invalidateQueries({ queryKey: ["super-admin", "dashboard"] });
+    },
   });
 }
 
@@ -158,6 +161,7 @@ export function useUpdateTenant() {
       return data;
     },
     onSuccess: (_d, v) => {
+      qc.invalidateQueries({ queryKey: ["super-admin", "dashboard"] });
       qc.invalidateQueries({ queryKey: ["tenants"] });
       qc.invalidateQueries({ queryKey: ["tenant", v.id] });
     },
@@ -171,7 +175,10 @@ export function useDeactivateTenant() {
       await api.patch(`/tenants/${id}/deactivate/`);
       return id;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tenants"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tenants"] });
+      qc.invalidateQueries({ queryKey: ["super-admin", "dashboard"] });
+    },
   });
 }
 
@@ -209,7 +216,10 @@ export function useUpdateTenantPermissions() {
       const { data } = await api.patch(`/tenants/${id}/permissions/update/`, { permission_codes });
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tenants"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tenants"] });
+      qc.invalidateQueries({ queryKey: ["super-admin", "dashboard"] });
+    },
   });
 }
 
@@ -224,6 +234,7 @@ export function useSuperAdminDashboard() {
           total_tenants: number;
           active_tenants: number;
           trial_tenants: number;
+          monthly_revenue: number;
           total_revenue: number;
         };
         recent_tenants: ApiTenant[];

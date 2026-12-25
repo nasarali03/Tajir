@@ -12,7 +12,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useSuperAdminDashboard } from "@/api/services";
+import {
+  useSuperAdminDashboard,
+  useDeactivateTenant,
+  useUpdateTenantPermissions,
+  type ApiTenant,
+} from "@/api/services";
+import { DeleteTenantModal, EditPermissionsModal } from "./TenantsListPage";
+import { useState } from "react";
+import { toast } from "sonner";
 import { formatDate, formatPKR } from "@/lib/format";
 import {
   Building2,
@@ -25,30 +33,21 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 
-function statusVariant(s: string) {
-  return s === "active" ? "active" : s === "trial" ? "trial" : "inactive";
-}
-
-function getPlanDisplay(isActive: boolean | undefined) {
-  if (isActive === true) {
-    return "Active";
-  } else if (isActive === false) {
-    return "Inactive";
-  }
-  return "Unknown";
-}
-
-function planVariant(isActive: boolean | undefined) {
-  return isActive ? "active" : "inactive";
+function statusOf(t: ApiTenant) {
+  return t.is_active === false ? "inactive" : "active";
 }
 
 export function SuperAdminDashboard() {
   const { data, isLoading } = useSuperAdminDashboard();
+  const deactivate = useDeactivateTenant();
+  const updatePermissions = useUpdateTenantPermissions();
+  const [confirmDel, setConfirmDel] = useState<ApiTenant | null>(null);
+  const [editPermissions, setEditPermissions] = useState<ApiTenant | null>(null);
 
   const total = data?.stats.total_tenants ?? 0;
   const active = data?.stats.active_tenants ?? 0;
   const trial = data?.stats.trial_tenants ?? 0;
-  const revenue = data?.stats.total_revenue ?? 0;
+  const revenue = data?.stats.monthly_revenue ?? 0;
   const recent = data?.recent_tenants ?? [];
 
   return (
@@ -107,7 +106,6 @@ export function SuperAdminDashboard() {
               <tr>
                 <TH>Business Name</TH>
                 <TH>Owner</TH>
-                <TH>Plan</TH>
                 <TH>Status</TH>
                 <TH>Created</TH>
                 <TH className="text-right">Actions</TH>
@@ -115,7 +113,7 @@ export function SuperAdminDashboard() {
             </THead>
             <TBody>
               {isLoading
-                ? Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={6} />)
+                ? Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={5} />)
                 : recent.map((t) => (
                     <TR key={t.id}>
                       <TD className="font-semibold text-brand-soft-foreground">{t.name}</TD>
@@ -123,14 +121,7 @@ export function SuperAdminDashboard() {
                         {t.admin?.first_name} {t.admin?.last_name}
                       </TD>
                       <TD>
-                        <Badge variant={planVariant(t.is_active)}>
-                          {getPlanDisplay(t.is_active)}
-                        </Badge>
-                      </TD>
-                      <TD>
-                        <Badge variant={planVariant(t.is_active)}>
-                          {getPlanDisplay(t.is_active)}
-                        </Badge>
+                        <Badge variant={statusOf(t)}>{statusOf(t)}</Badge>
                       </TD>
                       <TD className="text-muted-foreground">{formatDate(t.created_at ?? "")}</TD>
                       <TD className="text-right">
@@ -152,13 +143,23 @@ export function SuperAdminDashboard() {
                                 View Details
                               </Link>
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="cursor-pointer">
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              onSelect={() => setEditPermissions(t)}
+                            >
                               Edit Permissions
                             </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem className="cursor-pointer text-danger focus:text-danger">
-                              Deactivate
-                            </DropdownMenuItem>
+                            {statusOf(t) === "active" && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  className="cursor-pointer text-danger focus:text-danger"
+                                  onSelect={() => setConfirmDel(t)}
+                                >
+                                  Deactivate
+                                </DropdownMenuItem>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TD>
@@ -208,6 +209,38 @@ export function SuperAdminDashboard() {
           </Card>
         </div>
       </div>
+
+      <DeleteTenantModal
+        tenant={confirmDel}
+        loading={deactivate.isPending}
+        onClose={() => setConfirmDel(null)}
+        onConfirm={(t) =>
+          deactivate.mutate(t.id, {
+            onSuccess: () => {
+              toast.success("Tenant deactivated");
+              setConfirmDel(null);
+            },
+            onError: () => toast.error("Failed to deactivate tenant"),
+          })
+        }
+      />
+      <EditPermissionsModal
+        tenant={editPermissions}
+        loading={updatePermissions.isPending}
+        onClose={() => setEditPermissions(null)}
+        onSave={(t, permission_codes) =>
+          updatePermissions.mutate(
+            { id: t.id, permission_codes },
+            {
+              onSuccess: () => {
+                toast.success("Permissions updated");
+                setEditPermissions(null);
+              },
+              onError: () => toast.error("Failed to update permissions"),
+            },
+          )
+        }
+      />
     </div>
   );
 }

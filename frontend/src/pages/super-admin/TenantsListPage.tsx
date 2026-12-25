@@ -381,7 +381,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function DeleteTenantModal({
+export function DeleteTenantModal({
   tenant,
   onClose,
   onConfirm,
@@ -451,7 +451,7 @@ function DeleteTenantModal({
   );
 }
 
-function EditPermissionsModal({
+export function EditPermissionsModal({
   tenant,
   onClose,
   onSave,
